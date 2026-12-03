@@ -45,7 +45,8 @@ async function loadMeetings(){
 function eligiblePeople(){
  if(S.mode==='efe'&&!S.group)return[];
  const accounts=new Set(S.accounts.filter(a=>a.enabled!==false&&a.auth_user_id).map(a=>a.person_id));
- return S.people.filter(p=>p.active&&!p.data_notes?.deleted_at&&!p.data_notes?.linked_to&&accounts.has(p.id));
+ const members=S.mode==='efe'?new Set(S.members.filter(m=>m.group_id===S.group&&m.active).map(m=>m.person_id)):null;
+ return S.people.filter(p=>p.active&&!p.data_notes?.deleted_at&&!p.data_notes?.linked_to&&accounts.has(p.id)&&(!members||members.has(p.id)));
 }
 function modeAllowed(mode){
  if(mode==='sabados')return has('lista-sabados','*');
@@ -119,7 +120,7 @@ function render(){
  const dateOptions=S.mode==='sabados'?saturdayDates():[];if(S.mode==='sabados'&&dateOptions.length&&!dateOptions.some(e=>e.start_date===S.date))dateOptions.push({name:'Sábado sin encuentro preparado',start_date:S.date});dateOptions.sort((a,b)=>a.start_date.localeCompare(b.start_date));
  app.innerHTML=topShell(`
  <section class="attendance-hero">
-   <div class="hero-copy"><span class="context-pill">${S.mode==='efe'?'Encuentro EFE':'Encuentro general'}</span><h2>${E(context)}</h2><p>Todas las cuentas activas de TNT, listas para registrar asistencia.</p></div>
+   <div class="hero-copy"><span class="context-pill">${S.mode==='efe'?'Encuentro EFE':'Encuentro general'}</span><h2>${E(context)}</h2><p>${S.mode==='efe'?'Integrantes activos de este EFE, listos para registrar asistencia.':'Todas las cuentas activas de TNT, listas para registrar asistencia.'}</p></div>
    <div class="hero-progress" style="--p:${pct}"><b>${pct}%</b><small>registrado</small></div>
  </section>
  ${saveStatusHtml()}<section class="date-panel">
@@ -180,7 +181,7 @@ function filteredRows(){
  if(S.tab==='attendance'&&S.filter!=='all')rows=rows.filter(p=>status(p.id)===S.filter);
  return rows;
 }
-function membership(id){return S.members.find(m=>m.person_id===id&&m.group_id===S.group)}
+function membership(id){return S.members.find(m=>m.person_id===id&&m.group_id===S.group&&m.active)}
 function paintContent(){
  const section=app.querySelector('#attendanceContent');if(!section)return;
  let fold=section.querySelector('.tnt-attendance-list-fold');
@@ -231,7 +232,7 @@ function queueMark(id,value,context=markContext()){
  record.tail=saving;return saving;
 }
 async function mark(id,value){
- if(!can('attendance'))return false;
+ if(!can('attendance')||!eligiblePeople().some(p=>p.id===id))return false;
  const context=markContext(),key=[context.mode,context.group||'',context.date,id].join(':');if(S.busy.has(key))return false;
  return queueMark(id,value,context);
 }
@@ -296,7 +297,7 @@ async function copyAttendance(kind){
 }
 function paintPeople(host){
  const rows=filteredRows(),isEfe=S.mode==='efe',canEdit=can('edit_people');
- host.innerHTML=`<div class="section-title"><div><span class="att-kicker">PERSONAS</span><h3>${rows.length} personas</h3><p class="section-note">Aparecen automáticamente todas las cuentas activas. Los datos personales se administran desde Perfiles.</p></div></div><div class="people-list">${rows.map(p=>`<article class="person-row"><div class="person-avatar">${U.avatar(p,S.accounts.find(a=>a.person_id===p.id)||{})}</div><div class="person-copy"><b>${E(p.full_name)}</b><small>${E(p.phone||'Sin teléfono')} · ${E(p.instagram||'Sin Instagram')}${isEfe?' · '+E(membership(p.id)?.leader_name||'Sin responsable'):''}</small></div>${isEfe&&canEdit?`<button class="mini-action" data-member-edit="${p.id}">Responsable</button>`:canProfiles()?'<a class="mini-action" href="/perfiles/datos/">Perfil</a>':''}</article>`).join('')||'<div class="att-empty">Todavía no hay cuentas activas.</div>'}</div>`;
+ host.innerHTML=`<div class="section-title"><div><span class="att-kicker">PERSONAS</span><h3>${rows.length} personas</h3><p class="section-note">${isEfe?'Aparecen las cuentas activas que pertenecen a este EFE.':'Aparecen automáticamente todas las cuentas activas.'} Los datos personales se administran desde Perfiles.</p></div></div><div class="people-list">${rows.map(p=>`<article class="person-row"><div class="person-avatar">${U.avatar(p,S.accounts.find(a=>a.person_id===p.id)||{})}</div><div class="person-copy"><b>${E(p.full_name)}</b><small>${E(p.phone||'Sin teléfono')} · ${E(p.instagram||'Sin Instagram')}${isEfe?' · '+E(membership(p.id)?.leader_name||'Sin responsable'):''}</small></div>${isEfe&&canEdit?`<button class="mini-action" data-member-edit="${p.id}">Responsable</button>`:canProfiles()?'<a class="mini-action" href="/perfiles/datos/">Perfil</a>':''}</article>`).join('')||'<div class="att-empty">Todavía no hay cuentas activas.</div>'}</div>`;
  host.querySelectorAll('[data-member-edit]').forEach(b=>b.onclick=()=>editMembershipModal(b.dataset.memberEdit));
 }
 function editMembershipModal(id){
