@@ -340,7 +340,7 @@ function eventMembersModal(eventId){
    const rows=ids.map(person_id=>({event_id:eventId,person_id,event_role:(lockSelf&&person_id===currentPersonId())?'organizer':(fd.get('role_'+person_id)||'participant'),include_in_groups:showGroups?fd.get('games_'+person_id)==='on':false}));
    try{
      const r=await sb.rpc('tnt_save_event_members',{p_event:eventId,p_members:rows});if(r.error)throw r.error;
-     clearOrgModal();await loadAll();render();toast('Personas actualizadas');
+     S.eventMembers=S.eventMembers.filter(m=>m.event_id!==eventId).concat(rows);clearOrgModal();render();toast('Personas actualizadas');loadAll().then(()=>render()).catch(error=>console.warn('Organización: actualización de personas',error));
    }catch(error){toast(errMsg(error));submit.disabled=false;}
  };
 }
@@ -722,7 +722,7 @@ function quickScheduleModal(id){
  $$('[data-program-open]').forEach(b=>b.onclick=()=>{const [kind,target]=b.dataset.programOpen.split('|');if(kind==='task')taskDetailModal(target);else scheduleItemDetailModal(target);});$('#program-go').onclick=async()=>{await closeModal();openSchedule(id);};$('#program-add')?.addEventListener('click',()=>taskEditModal(null,id));
 }
 
-function startOrgUpdates(){let busy=false;const refresh=async()=>{if(busy||document.hidden||window.TNTNavigation?.isVisible?.()===false||TNT.blocked||window.TNTScheduleOrder?.busy)return;busy=true;const selected=S.selectedEvent;try{await loadAll();if(selected&&!eventBy(selected))clearOrgModal();render();}finally{busy=false;}};const timer=setInterval(refresh,30000);document.addEventListener('visibilitychange',refresh);window.addEventListener('focus',refresh);document.addEventListener('tnt:data',refresh);document.addEventListener('tnt:permissions',()=>{S.account=TNT.account;S.person=TNT.person;refresh();});window.addEventListener('pagehide',()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('focus',refresh);document.removeEventListener('tnt:data',refresh);},{once:true});}
+function startOrgUpdates(){let busy=false;const refresh=async()=>{if(busy||document.hidden||window.TNTNavigation?.isVisible?.()===false||TNT.blocked||window.TNTScheduleOrder?.busy)return;busy=true;const selected=S.selectedEvent;try{await loadAll();if(selected&&!eventBy(selected))clearOrgModal();render();}finally{busy=false;}};const timer=setInterval(refresh,120000);document.addEventListener('visibilitychange',refresh);window.addEventListener('focus',refresh);document.addEventListener('tnt:data',refresh);document.addEventListener('tnt:permissions',()=>{S.account=TNT.account;S.person=TNT.person;refresh();});window.addEventListener('pagehide',()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('focus',refresh);document.removeEventListener('tnt:data',refresh);},{once:true});}
 
 
 async function archiveActivities(ids,restore=false){

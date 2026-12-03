@@ -285,7 +285,7 @@ function attendanceText(kind){
  const title=S.mode==='efe'?(group()?.name||'EFE'):'Sábado TNT';
  const lines=kind==='all'
    ? ['📋 '+title+' · '+U.date(S.date+'T12:00:00-03:00',{day:'numeric',month:'long',year:'numeric'}),'',...['present','absent','pending'].flatMap(k=>{const list=eligiblePeople().filter(p=>status(p.id)===k);return [labels[k]+' ('+list.length+')',...list.map(p=>'• '+p.full_name),'']})]
-   : [(kind==='present'?'✅ Presentes':'❌ Ausentes')+' · '+title+' · '+U.date(S.date+'T12:00:00-03:00',{day:'numeric',month:'long'}),'',...rows.map(p=>'• '+p.full_name)];
+   : [(kind==='present'?'✅ Presentes':'❌ Ausentes')+' · '+title+' · '+U.date(S.date+'T12:00:00-03:00',{day:'numeric',month:'long'}),'',...rows.map(p=>'• '+p.full_name+(kind==='absent'?' · Tel: '+(p.phone||'Sin teléfono')+' · EFE: '+(S.groups.find(g=>g.id===S.members.find(m=>m.person_id===p.id&&m.active)?.group_id)?.name||'Sin EFE')+' · Líder: '+(S.members.find(m=>m.person_id===p.id&&m.active)?.leader_name||'Sin líder asignado'):'') )];
  return lines.join('\n').trim();
 }
 async function copyAttendance(kind){

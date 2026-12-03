@@ -529,3 +529,20 @@ body .tnt-main-nav span { word-break:normal;overflow-wrap:normal; }
 .member-role-choice input { inset:0;width:100%;height:100%;min-height:0;margin:0;pointer-events:none; }
 .member-role-choice label:has(input:focus-visible) span { outline:2px solid var(--tnt-accent);outline-offset:2px; }
 .member-role-choice label:has(input:disabled) { cursor:not-allowed; }
+/* Quiet loading screen shared by every module. */
+.tnt-startup {
+  background:radial-gradient(circle at 50% 35%,#f7e8cf 0,#f7f2e8 48%,#ebe9df 100%);
+  gap:10px;
+}
+.tnt-startup-orbit {
+  width:104px;height:104px;margin-bottom:22px;
+  transform:none;border-radius:28px;
+  background:#dce9d2;border:1px solid #b8c4ae;
+  box-shadow:0 18px 45px #28322820;
+}
+.tnt-startup-orbit img { width:74px;height:74px; }
+.tnt-startup>b { font-size:clamp(25px,5vw,35px);letter-spacing:-.035em; }
+.tnt-startup>i { width:132px;height:3px;background:#d9d7cb;overflow:hidden;animation:none;position:relative; }
+.tnt-startup>i::after { content:'';position:absolute;inset:0;width:42%;border-radius:inherit;background:#435b42;animation:tnt-loading-slide 1.4s ease-in-out infinite alternate; }
+@keyframes tnt-loading-slide { to { transform:translateX(155%); } }
+@media(prefers-reduced-motion:reduce) { .tnt-startup>i::after { animation:none; } }
